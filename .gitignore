@@ -1,0 +1,31 @@
+# Dependencies / environments
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Build output
+apps/dashboard/dist/
+apps/extension/dist/
+apps/extension/dist-test/
+*.tsbuildinfo
+
+# Local config and data (never commit)
+.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.pem
+
+# Test output
+test-results/
+playwright-report/
+coverage/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

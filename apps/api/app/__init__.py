@@ -1,0 +1,1 @@
+"""ScoutScrape local API."""

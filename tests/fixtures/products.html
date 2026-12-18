@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fixture Shop — Mugs</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; }
+    header nav ul { display: flex; gap: 12px; list-style: none; }
+    .grid { display: grid; grid-template-columns: repeat(4, 220px); gap: 16px; padding: 16px; }
+    .product-card { border: 1px solid #ddd; padding: 8px; }
+    .product-card img { width: 100%; height: 120px; }
+    .price { font-weight: bold; }
+    .template { display: none; }
+    .login { padding: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/mugs">Mugs</a></li>
+        <li><a href="/plates">Plates</a></li>
+        <li><a href="/about">About</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <h1>Mugs</h1>
+    <section class="grid" id="results">
+      <article class="product-card css-1x9k2pq" data-testid="product-card">
+        <img src="img/mug.svg" alt="Blue mug">
+        <h2 class="product-title"><a href="/p/blue-mug?ref=grid">Blue Mug</a></h2>
+        <span class="price">Rp 45.000</span>
+        <span class="rating">4.5 ★</span>
+        <button class="add-to-cart" onclick="window.__cartClicks=(window.__cartClicks||0)+1">Add to cart</button>
+      </article>
+      <article class="product-card css-1x9k2pq" data-testid="product-card">
+        <img src="img/mug.svg" alt="Red mug">
+        <h2 class="product-title"><a href="/p/red-mug">Red Mug</a></h2>
+        <span class="price">Rp 52.500</span>
+        <span class="rating">4.1 ★</span>
+        <button class="add-to-cart">Add to cart</button>
+      </article>
+      <article class="product-card css-1x9k2pq" data-testid="product-card">
+        <img src="img/mug.svg" alt="Green mug">
+        <h2 class="product-title"><a href="/p/green-mug">Green   Mug
+        </a></h2>
+        <span class="price">Rp 39.900</span>
+        <span class="rating">3.9 ★</span>
+        <button class="add-to-cart">Add to cart</button>
+      </article>
+      <article class="product-card css-1x9k2pq" data-testid="product-card">
+        <img src="img/mug.svg" alt="Black mug">
+        <h2 class="product-title"><a href="/p/black-mug">Black Mug</a></h2>
+        <span class="price">Rp 61.000</span>
+        <span class="rating">4.8 ★</span>
+        <button class="add-to-cart">Add to cart</button>
+      </article>
+      <article class="product-card css-1x9k2pq" data-testid="product-card">
+        <img src="img/mug.svg" alt="White mug">
+        <h2 class="product-title"><a href="/p/white-mug">White Mug</a></h2>
+        <span class="price">Rp 35.000</span>
+        <span class="rating">4.0 ★</span>
+        <button class="add-to-cart">Add to cart</button>
+      </article>
+      <article class="product-card css-1x9k2pq" data-testid="product-card">
+        <img src="img/mug.svg" alt="Yellow mug">
+        <h2 class="product-title"><a href="/p/yellow-mug">Yellow Mug</a></h2>
+        <span class="price">Rp 47.000</span>
+        <span class="rating">4.3 ★</span>
+        <button class="add-to-cart">Add to cart</button>
+      </article>
+      <article class="product-card css-1x9k2pq" data-testid="product-card">
+        <img src="img/mug.svg" alt="Purple mug">
+        <h2 class="product-title"><a href="/p/purple-mug">Purple Mug</a></h2>
+        <span class="price">Rp 49.000</span>
+        <span class="rating">4.6 ★</span>
+        <button class="add-to-cart">Add to cart</button>
+      </article>
+      <article class="product-card css-1x9k2pq" data-testid="product-card">
+        <img src="img/mug.svg" alt="Grey mug">
+        <h2 class="product-title"><a href="/p/grey-mug">Grey Mug</a></h2>
+        <span class="price">Rp 44.000</span>
+        <span class="rating"></span>
+        <button class="add-to-cart">Add to cart</button>
+      </article>
+      <article class="product-card css-1x9k2pq template" data-testid="product-card">
+        <img src="img/mug.svg" alt="">
+        <h2 class="product-title"><a href="/p/template">TEMPLATE</a></h2>
+        <span class="price">Rp 0</span>
+      </article>
+    </section>
+    <p><a id="trap" href="https://example.invalid/leave">Leaving link (should not navigate in selection mode)</a></p>
+    <form class="login" method="post" action="/login">
+      <label>Email <input name="email" value="someone@example.invalid"></label>
+      <label>Password <input type="password" name="password" value="hunter2-secret"></label>
+      <input type="hidden" name="csrf" value="hidden-token-value">
+      <button type="submit">Log in</button>
+    </form>
+  </main>
+  <footer><p>© Fixture Shop</p></footer>
+</body>
+</html>

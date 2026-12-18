@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "ScoutScrape",
+  "version": "0.1.0",
+  "description": "Local-first visual web scraper. Select data on a page, preview it, and save it to your own computer.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlwoW1GEXr3iQ9YvGWdphFnQXTaqZSsce855Nr0/iIsxYYKuY0NGcB+SSMOLEveyvt9xJWEG8apMajJqV0HgDm8OwsVYlSXY1Ds4ar4lGHKYqFj27qgf40f7uwwcs+Tyhderr/cZ4EvcCjoiGjTEJJeheHmeqiqiso2mspjpNNHL4hPJtyZOus0QANJQhQzZVmB7sf5LVqJS3HPhXYvg1Xi/nlpPU1rjI3cQDok3823XeE6EbrRUacc4gCu/ogqXmIUPe257albp8VZMcTeJyoQpMusT4QnlP+2E0i4dcn5qvZJl437FVqLtQsgJm5c21pfiHItv7YzgNTO22moJeVwIDAQAB",
+  "minimum_chrome_version": "116",
+  "action": {
+    "default_title": "Open ScoutScrape",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "sidePanel",
+    "scripting",
+    "storage",
+    "activeTab"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:*"
+  }
+}

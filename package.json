@@ -1,0 +1,20 @@
+{
+  "name": "scoutscrape",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local-first visual web scraper: dashboard + Chrome MV3 extension + local FastAPI",
+  "workspaces": [
+    "packages/contracts",
+    "apps/dashboard",
+    "apps/extension"
+  ],
+  "scripts": {
+    "build": "npm run build -w apps/dashboard && npm run build -w apps/extension",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e -w apps/extension"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
