@@ -19,7 +19,7 @@ import {
   type Reply,
   type RunState,
 } from "@scoutscrape/contracts";
-import { ApiClient, clearToken, isLoopbackUrl, loadConnection, saveConnection, type Connection } from "../shared/apiClient";
+import { ApiClient, isLoopbackUrl, loadConnection, saveConnection, type Connection } from "../shared/apiClient";
 import { ensureContentScript, hasAccess, requestAccess, revokeAccess, siteSupport } from "../shared/permissions";
 import { STOP_REASON_TEXT } from "../background/runner";
 
@@ -37,8 +37,9 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export default function App() {
   const [conn, setConn] = useState<Connection | null>(null);
-  const api = useMemo(() => (conn?.token ? new ApiClient(conn) : null), [conn]);
-  const [apiState, setApiState] = useState<"checking" | "paired" | "unpaired" | "offline">("checking");
+  const api = useMemo(() => (conn ? new ApiClient(conn) : null), [conn]);
+  const [apiState, setApiState] = useState<ApiState>("checking");
+  const [apiError, setApiError] = useState<string | null>(null);
   const [ent, setEnt] = useState<Entitlements | null>(null);
   const [tab, setTab] = useState<{ tabId: number | null; url: string | null }>({ tabId: null, url: null });
   const site = siteSupport(tab.url);
@@ -61,18 +62,19 @@ export default function App() {
   // ---------- connection ----------
   const refreshApi = useCallback(async (c: Connection) => {
     setConn(c);
-    if (!c.token) return setApiState("unpaired");
+    setApiState("checking");
     const client = new ApiClient(c);
     try {
-      await client.whoami();
+      await client.whoami(); // connects automatically: the API recognises this extension's origin
       const [e, p] = await Promise.all([client.entitlements(), client.listProjects()]);
       setEnt(e);
       setProjects(p);
-      setApiState("paired");
+      setApiError(null);
+      setApiState("connected");
     } catch (err) {
       const code = (err as { code?: string }).code;
-      setApiState(code === "unauthorized" ? "unpaired" : "offline");
-      setMsg({ kind: "error", text: errText(err) });
+      setApiError(errText(err));
+      setApiState(code === "origin_not_allowed" || code === "extension_only" ? "rejected" : "offline");
     }
   }, []);
 
@@ -262,7 +264,7 @@ export default function App() {
   }
 
   const running = !["idle", "done"].includes(run.phase);
-  const ready = apiState === "paired" && site.supported && access;
+  const ready = apiState === "connected" && site.supported && access;
   const showOnPage = (selector: string, scope: string | null = null) => act(() => content({ type: "HIGHLIGHT", selector, scope }));
 
   // ---------- render ----------
@@ -270,7 +272,7 @@ export default function App() {
     <div className="panel">
       <header>
         <strong>ScoutScrape</strong>
-        <span className={`dot ${apiState}`}>{{ checking: "Checking…", paired: "Paired", unpaired: "Not paired", offline: "API offline" }[apiState]}</span>
+        <span className={`dot ${apiState}`}>{API_STATE_LABEL[apiState]}</span>
       </header>
       {msg && (
         <div className={`msg ${msg.kind}`} role="alert">
@@ -281,7 +283,9 @@ export default function App() {
         </div>
       )}
 
-      {apiState !== "paired" && conn && <Pairing conn={conn} onPaired={refreshApi} offline={apiState === "offline"} />}
+      {(apiState === "offline" || apiState === "rejected") && conn && (
+        <ConnectionHelp conn={conn} state={apiState} error={apiError} onRetry={refreshApi} />
+      )}
 
       <section>
         <h2>1. Site access</h2>
@@ -338,7 +342,7 @@ export default function App() {
         )}
       </section>
 
-      {apiState === "paired" && site.supported && (
+      {apiState === "connected" && site.supported && (
         <ProjectPicker
           projects={projects}
           origin={site.origin!}
@@ -588,13 +592,10 @@ export default function App() {
         </>
       )}
 
-      {apiState === "paired" && (
+      {apiState === "connected" && (
         <footer>
           <button className="link" onClick={() => conn && chrome.tabs.create({ url: conn.apiUrl })}>
             Open dashboard
-          </button>
-          <button className="link" onClick={() => void clearToken().then(loadConnection).then(refreshApi)}>
-            Forget pairing
           </button>
         </footer>
       )}
@@ -602,49 +603,51 @@ export default function App() {
   );
 }
 
-function Pairing({ conn, onPaired, offline }: { conn: Connection; onPaired: (c: Connection) => void; offline: boolean }) {
-  const [apiUrl, setApiUrl] = useState(conn.apiUrl);
-  const [code, setCode] = useState("");
+type ApiState = "checking" | "connected" | "offline" | "rejected";
+const API_STATE_LABEL: Record<ApiState, string> = {
+  checking: "Connecting…",
+  connected: "Connected",
+  offline: "App not running",
+  rejected: "Not allowed",
+};
+
+/** Shown only when the automatic connection fails. No pairing: just start the app and retry. */
+function ConnectionHelp(props: { conn: Connection; state: "offline" | "rejected"; error: string | null; onRetry: (c: Connection) => void }) {
+  const [apiUrl, setApiUrl] = useState(props.conn.apiUrl);
   const [error, setError] = useState<string | null>(null);
+  const retry = async () => {
+    setError(null);
+    const base = apiUrl.replace(/\/+$/, "");
+    if (!isLoopbackUrl(`${base}/`)) return setError("Use http://127.0.0.1:<port> (local only).");
+    await saveConnection({ apiUrl: base });
+    props.onRetry({ apiUrl: base });
+  };
   return (
     <section>
-      <h2>Pair with dashboard</h2>
-      {offline ? (
+      <h2>Connect to ScoutScrape</h2>
+      {props.state === "offline" ? (
         <p className="muted">
-          The local API is not reachable. Start it with <code>scripts\dev.ps1</code>, then retry.
+          The ScoutScrape app is not running on this computer. Start it (<code>scripts\dev.ps1</code>), then click Retry. The
+          extension connects automatically.
         </p>
       ) : (
-        <p className="muted">Open the dashboard → Settings &amp; pairing → Generate pairing code, then enter it here.</p>
+        <p className="muted">
+          The local app refused this extension. Its ID (<code>{chrome.runtime.id}</code>) must be listed in{" "}
+          <code>SCOUTSCRAPE_EXTENSION_IDS</code>.
+        </p>
       )}
-      <label>
-        Local API URL
-        <input value={apiUrl} onChange={(e) => setApiUrl(e.target.value)} />
-      </label>
-      <label>
-        Pairing code
-        <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABCD-EFGH" maxLength={12} />
-      </label>
+      {props.error && <p className="error-text">{props.error}</p>}
+      <details>
+        <summary>Advanced</summary>
+        <label>
+          Local API URL
+          <input value={apiUrl} onChange={(e) => setApiUrl(e.target.value)} />
+        </label>
+      </details>
       <div className="row">
-        <button
-          className="primary"
-          disabled={!code}
-          onClick={async () => {
-            setError(null);
-            const base = apiUrl.replace(/\/+$/, "");
-            if (!isLoopbackUrl(`${base}/`)) return setError("Use http://127.0.0.1:<port> (local only).");
-            try {
-              const { token } = await new ApiClient({ apiUrl: base, token: null }).pair(code);
-              await saveConnection({ apiUrl: base, token });
-              setCode("");
-              onPaired({ apiUrl: base, token });
-            } catch (e) {
-              setError(errText(e));
-            }
-          }}
-        >
-          Pair
+        <button className="primary" onClick={() => void retry()}>
+          Retry
         </button>
-        <button onClick={() => onPaired({ ...conn, apiUrl })}>Retry connection</button>
       </div>
       {error && <p className="error-text">{error}</p>}
     </section>

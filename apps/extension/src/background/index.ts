@@ -118,7 +118,6 @@ async function handle(req: WorkerRequest): Promise<Reply<unknown>> {
     case "RUN_START": {
       if (runner?.busy) return errReply("run_in_progress", "A run is already in progress.");
       const conn = await loadConnection();
-      if (!conn.token) return errReply("not_paired", "Pair the extension with the dashboard first.");
       const tab = await chrome.tabs.get(req.tabId);
       const site = siteSupport(tab.url);
       if (!site.supported) return errReply("unsupported_page", site.reason ?? "Unsupported page.");

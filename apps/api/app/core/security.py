@@ -1,21 +1,18 @@
-"""Local API security: Host/Origin validation, body limits, pairing and bearer tokens.
+"""Local API security: Host/Origin validation and body limits.
 
 Threat model: the API listens on loopback only, but any website open in the
-user's browser could try to reach it. Host validation blocks DNS rebinding,
-Origin/Sec-Fetch-Site checks block cross-site requests, and extension calls
-require a bearer token obtained with a single-use pairing code shown in the
-dashboard. Tokens and codes are never logged; only a SHA-256 hash is stored.
+user's browser could try to reach it. Host validation blocks DNS rebinding and
+Origin/Sec-Fetch-Site checks block cross-site requests: browsers set Origin
+themselves, so a web page cannot pose as the dashboard or the extension. The
+extension is recognised by its fixed origin (chrome-extension://<id>), so it
+connects automatically with no pairing step. Processes on the same machine are
+trusted, as with any local desktop app.
 """
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
-import secrets
-import time
 from dataclasses import dataclass
-from threading import Lock
 from typing import Literal
 
 from fastapi import Request
@@ -23,18 +20,10 @@ from fastapi import Request
 from .config import Settings
 from .errors import AppError, error_body
 
-PAIRING_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O/1/I/L
-TOKEN_HASH_KEY = "extension_token_hash"
-PAIRED_AT_KEY = "extension_paired_at"
-MAX_PAIR_ATTEMPTS = 5
 DASHBOARD_CSP = (
     b"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; "
     b"object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 )
-
-
-def hash_token(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
 
 
 class SecurityMiddleware:
@@ -100,73 +89,27 @@ class SecurityMiddleware:
             await self._reject(send, exc.status, exc.code, exc.message)
 
 
-class PairingCodes:
-    """In-memory, single-use, short-lived pairing codes."""
-
-    def __init__(self, ttl_seconds: int) -> None:
-        self.ttl = ttl_seconds
-        self._code: str | None = None
-        self._expires = 0.0
-        self._attempts = 0
-        self._lock = Lock()
-
-    def issue(self) -> tuple[str, float]:
-        with self._lock:
-            self._code = "".join(secrets.choice(PAIRING_ALPHABET) for _ in range(8))
-            self._expires = time.time() + self.ttl
-            self._attempts = 0
-            return self._code, self._expires
-
-    def consume(self, code: str) -> bool:
-        with self._lock:
-            if self._code is None or time.time() > self._expires:
-                self._code = None
-                return False
-            normalized = code.strip().upper().replace("-", "").replace(" ", "")
-            if hmac.compare_digest(normalized, self._code):
-                self._code = None
-                return True
-            self._attempts += 1
-            if self._attempts >= MAX_PAIR_ATTEMPTS:
-                self._code = None
-            return False
-
-
 @dataclass(frozen=True)
 class Caller:
     kind: Literal["dashboard", "extension"]
 
 
-def bearer_token(request: Request) -> str | None:
-    auth = request.headers.get("authorization", "")
-    if auth.lower().startswith("bearer "):
-        return auth[7:].strip() or None
-    return None
-
-
-def token_is_valid(request: Request, token: str | None) -> bool:
-    if not token:
-        return False
-    stored = request.app.state.token_hash_cache()
-    return stored is not None and hmac.compare_digest(hash_token(token), stored)
-
-
 def get_caller(request: Request) -> Caller:
-    """Dashboard (allowed origin / same-origin) or extension (must carry a valid token)."""
+    """Extension if the request comes from a configured extension origin, else dashboard.
+
+    The middleware has already rejected every other origin and cross-site requests.
+    """
     settings: Settings = request.app.state.settings
-    origin = request.headers.get("origin")
-    token = bearer_token(request)
-    if origin in settings.extension_origins or token is not None:
-        if not token_is_valid(request, token):
-            raise AppError(401, "unauthorized", "Pair the extension with the dashboard first.")
+    if request.headers.get("origin") in settings.extension_origins:
         return Caller("extension")
     return Caller("dashboard")
 
 
 def require_extension(request: Request) -> Caller:
-    if not token_is_valid(request, bearer_token(request)):
-        raise AppError(401, "unauthorized", "A paired extension token is required.")
-    return Caller("extension")
+    caller = get_caller(request)
+    if caller.kind != "extension":
+        raise AppError(403, "extension_only", "This action is only available to the ScoutScrape extension.")
+    return caller
 
 
 def require_dashboard(request: Request) -> Caller:

@@ -2,7 +2,6 @@
 import {
   parseApiResponse,
   type Entitlements,
-  type PairingStatus,
   type Project,
   type RecordPage,
   type Run,
@@ -43,9 +42,6 @@ export const api = {
     call<RecordPage>("GET", `/api/runs/${encodeURIComponent(id)}/records?offset=${offset}&limit=${limit}`),
   exportUrl: (id: string, format: "csv" | "xlsx" | "json") =>
     `/api/runs/${encodeURIComponent(id)}/export?format=${format}`,
-  pairingStatus: () => call<PairingStatus>("GET", "/api/pairing/status"),
-  createPairingCode: () => call<{ code: string; expires_at: string }>("POST", "/api/pairing/code"),
-  unpair: () => call<void>("DELETE", "/api/pairing"),
 };
 
 export function isHttpUrl(value: string): boolean {

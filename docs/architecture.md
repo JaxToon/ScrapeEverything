@@ -5,9 +5,9 @@
 ```
 ┌──────────────── Chrome (user's profile) ────────────────┐        ┌──── 127.0.0.1:8765 ────┐
 │ Side panel (React)  ── chrome.runtime ──▶ Service worker │  HTTP  │ FastAPI                │
-│   pairing, site access,                  Runner          │──────▶ │  security middleware   │
-│   modes, fields, preview                 (batches, Next, │ bearer │  projects / runs /     │
-│        │ chrome.tabs.sendMessage          cancel, stop)  │ token  │  records / export      │
+│   site access, modes,                    Runner          │──────▶ │  security middleware   │
+│   fields, preview                        (batches, Next, │ Origin:│  projects / runs /     │
+│        │ chrome.tabs.sendMessage          cancel, stop)  │ ext id │  records / export      │
 │        ▼                                       │         │        │  entitlements          │
 │ Content script (per granted origin) ◀──────────┘         │        │  SQLAlchemy ─▶ SQLite  │
 │   Picker, Rectangle, Auto Detect, extract, pagination    │        └────────▲───────────────┘
@@ -18,8 +18,8 @@
 | Part | Path | Responsibility |
 |---|---|---|
 | Contracts | `packages/contracts` | Zod schemas and TS types shared by the dashboard and the extension: API shapes, `ExtractionSchema`, content/worker messages |
-| API | `apps/api/app` | Storage, validation, normalization and dedup, entitlements, export, pairing |
-| Dashboard | `apps/dashboard/src` | Projects, runs (poll + cancel), records, exports, pairing code, plan display |
+| API | `apps/api/app` | Storage, validation, normalization and dedup, entitlements, export, caller identity |
+| Dashboard | `apps/dashboard/src` | Projects, runs (poll + cancel), records, exports, extension setup help, plan display |
 | Service worker | `apps/extension/src/background` | Toolbar → side panel, tab context, `Runner` (runs continue when the panel closes) |
 | Side panel | `apps/extension/src/sidepanel` | Workflow UI; requests one origin's permission inside the click handler |
 | Content engine | `apps/extension/src/content` | Pure DOM code (also unit-tested in jsdom and bundled to `dist-test/content-core.js` for Playwright) |
@@ -82,16 +82,18 @@ poll. A run that has not reported for 30s is finalized right away. When the API 
   - The request body is capped, including streamed bodies.
   - It adds `nosniff` and `no-referrer` headers, and a strict CSP on dashboard HTML.
 - CORS lists exact origins only.
-- **Caller roles**:
-  - Extension: the extension origin, or any request with a bearer token. It must present a valid
-    token.
+- **Caller roles (no pairing)**:
+  - Extension: a request whose `Origin` is a configured extension origin
+    (`chrome-extension://pejnihbedbffjidffjlllgigimhbofmh` by default). Chrome sets this header
+    itself for the extension's cross-origin requests, so the extension connects automatically.
   - Dashboard: its own origin, or no `Origin` header (a same-origin GET or a local tool).
-  - Pairing codes, settings, unpairing and deletes are dashboard-only. Run writes are
-    extension-only.
-- **Pairing**:
-  - The code is 8 characters, single use, valid for 5 minutes, and invalidated after 5 failed
-    attempts. It is kept in memory only.
-  - The token is 32 random bytes. Only its SHA-256 hash is stored, and it is never logged.
+  - Settings and deletes are dashboard-only. Run writes and `/api/extension/whoami` are
+    extension-only (`403 extension_only` otherwise).
+  - Why no token: browsers do not let web pages or other extensions forge `Origin`, so the
+    middleware's origin allowlist already separates them. A token would only guard against
+    programs on the same machine, and those can already act as the dashboard. Pairing added a
+    confusing step with no real security gain, so it was removed. Migration 2 deletes the token
+    hash older databases stored.
 - **Extension**:
   - Required permissions: `sidePanel`, `scripting`, `storage`, `activeTab`.
   - Host access is optional, requested per origin as `scheme://host/*` and revocable.
@@ -105,7 +107,7 @@ poll. A run that has not reported for 30s is finalized right away. When the API 
 
 | Table | Key columns |
 |---|---|
-| `settings` | `key`, `value`: schema version, extension token hash |
+| `settings` | `key`, `value`: schema version |
 | `projects` | `id`, `name`, `start_url`, `origin`, `description`, `item_selector`, `record_key_field`, `pagination_json`, timestamps |
 | `project_fields` | `project_id`, `name`, `field_type`, `selector`, `relative_to_item`, `explanation`, `position` |
 | `scrape_runs` | `id`, `project_id`, `status`, `cancel_requested`, `pages_visited`, `records_found`, `duplicates_skipped`, `rows_dropped`, `error_code`, `error_message`, `run_config_json` (start URL, max pages, delay, cleanup), timestamps |

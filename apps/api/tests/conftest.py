@@ -44,15 +44,12 @@ def client(make_client) -> TestClient:
     return make_client()
 
 
-def pair(client: TestClient) -> dict[str, str]:
-    code = client.post("/api/pairing/code", headers={"Origin": DASH_ORIGIN}).json()["code"]
-    token = client.post("/api/extension/pair", json={"code": code}, headers={"Origin": EXT_ORIGIN}).json()["token"]
-    return {"Authorization": f"Bearer {token}", "Origin": EXT_ORIGIN}
+EXT_HEADERS = {"Origin": EXT_ORIGIN}  # what Chrome sends for the extension's fetches
 
 
 @pytest.fixture
-def ext(client) -> dict[str, str]:
-    return pair(client)
+def ext() -> dict[str, str]:
+    return dict(EXT_HEADERS)
 
 
 SCHEMA = {

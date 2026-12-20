@@ -108,27 +108,6 @@ class ProjectOut(BaseModel):
     run_count: int = 0
 
 
-# ---------- pairing ----------
-
-
-class PairingCodeOut(BaseModel):
-    code: str
-    expires_at: datetime
-
-
-class PairRequest(Strict):
-    code: str = Field(min_length=4, max_length=32)
-
-
-class PairResponse(BaseModel):
-    token: str
-
-
-class PairingStatus(BaseModel):
-    paired: bool
-    paired_at: datetime | None
-
-
 # ---------- runs ----------
 
 

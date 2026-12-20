@@ -14,8 +14,8 @@ from .api import projects, runs, system
 from .core.config import Settings
 from .core.entitlements import make_provider
 from .core.errors import install_error_handlers
-from .core.security import TOKEN_HASH_KEY, PairingCodes, SecurityMiddleware
-from .db import Database, get_setting
+from .core.security import SecurityMiddleware
+from .db import Database
 
 log = logging.getLogger("scoutscrape")
 DEFAULT_DASHBOARD_DIST = Path(__file__).resolve().parents[2] / "dashboard" / "dist"
@@ -30,7 +30,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version = db.migrate()
         with db.sessions() as s:
             recovered = runs.recover_interrupted_runs(s)
-        # Never log tokens or page content; counts and paths only.
+        # Never log page content; counts and paths only.
         log.info("ScoutScrape API ready (schema v%s, %s interrupted run(s) recovered)", version, recovered)
         yield
         db.dispose()
@@ -41,13 +41,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.db = db
     app.state.entitlements = make_provider(settings.entitlement_provider)
-    app.state.pairing = PairingCodes(settings.pairing_code_ttl_seconds)
-
-    def token_hash() -> str | None:
-        with db.sessions() as s:
-            return get_setting(s, TOKEN_HASH_KEY)
-
-    app.state.token_hash_cache = token_hash
 
     install_error_handlers(app)
     app.add_middleware(

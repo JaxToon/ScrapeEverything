@@ -136,11 +136,6 @@ export interface Entitlements {
   run_history_enabled: boolean;
 }
 
-export interface PairingStatus {
-  paired: boolean;
-  paired_at: string | null;
-}
-
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown };
 }

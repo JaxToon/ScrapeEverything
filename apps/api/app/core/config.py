@@ -33,7 +33,6 @@ class Settings(BaseSettings):
     dashboard_dist: Path | None = None
     max_body_bytes: int = 2_000_000
     max_batch_records: int = 500
-    pairing_code_ttl_seconds: int = 300
     # Extra Host header values to accept (tests use "testserver").
     extra_allowed_hosts: str = ""
 

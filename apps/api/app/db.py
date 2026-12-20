@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, event, select
+from sqlalchemy import Engine, create_engine, event, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from .models import Base, Setting
@@ -17,8 +17,14 @@ def _migration_1(engine: Engine) -> None:
     Base.metadata.create_all(engine)
 
 
+def _migration_2(engine: Engine) -> None:
+    """Pairing was removed: drop the stored extension token hash."""
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM settings WHERE key IN ('extension_token_hash', 'extension_paired_at')"))
+
+
 # Append (version, function) pairs; never edit a released migration.
-MIGRATIONS: list[tuple[int, Callable[[Engine], None]]] = [(1, _migration_1)]
+MIGRATIONS: list[tuple[int, Callable[[Engine], None]]] = [(1, _migration_1), (2, _migration_2)]
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]
 
 

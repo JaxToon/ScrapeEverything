@@ -3,7 +3,7 @@
  * paginated fixture pages in real Chromium (following Next with CLICK_NEXT, as the runner does),
  * rows go to the real local API as an extension client, and CSV/XLSX/JSON exports are checked.
  */
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { E2E_API_URL, FIXTURE_ORIGIN } from "../playwright.config";
@@ -32,15 +32,8 @@ async function inject(page: Page): Promise<void> {
 }
 const send = (page: Page, req: unknown) => page.evaluate((r) => (window as any).__ctl.handle(r), req);
 
-async function pairExtension(request: APIRequestContext): Promise<Record<string, string>> {
-  const { code } = await (await request.post(`${E2E_API_URL}/api/pairing/code`)).json();
-  const res = await request.post(`${E2E_API_URL}/api/extension/pair`, { headers: { Origin: EXT_ORIGIN }, data: { code } });
-  expect(res.ok()).toBe(true);
-  return { Authorization: `Bearer ${(await res.json()).token}`, Origin: EXT_ORIGIN };
-}
-
 test("paginated extraction persists de-duplicated records and exports CSV, XLSX and JSON", async ({ page, request }) => {
-  const ext = await pairExtension(request);
+  const ext = { Origin: EXT_ORIGIN }; // what Chrome sends for the extension's requests; no pairing
   const project = await (await request.post(`${E2E_API_URL}/api/projects`, { data: { name: "Rugs", start_url: `${FIXTURE_ORIGIN}/pagination/page-1.html` } })).json();
   expect((await request.put(`${E2E_API_URL}/api/projects/${project.id}`, { data: { schema: SCHEMA } })).ok()).toBe(true);
 

@@ -1,7 +1,7 @@
 /**
  * Extension-side client for the local API. It only ever talks to a loopback
- * URL; the bearer token lives in chrome.storage.local and is never logged or
- * placed in page DOM or URLs.
+ * URL. There is no pairing: Chrome adds Origin: chrome-extension://<id> to these
+ * requests and the API trusts the fixed ScoutScrape extension ID.
  */
 import {
   ApiError,
@@ -18,7 +18,6 @@ import {
 
 export interface Connection {
   apiUrl: string;
-  token: string | null;
 }
 
 export function isLoopbackUrl(url: string): boolean {
@@ -31,16 +30,12 @@ export function isLoopbackUrl(url: string): boolean {
 }
 
 export async function loadConnection(): Promise<Connection> {
-  const s = await chrome.storage.local.get(["apiUrl", "token"]);
-  return { apiUrl: (s.apiUrl as string) || DEFAULT_API_URL, token: (s.token as string) || null };
+  const s = await chrome.storage.local.get(["apiUrl"]);
+  return { apiUrl: (s.apiUrl as string) || DEFAULT_API_URL };
 }
 
 export async function saveConnection(c: Partial<Connection>): Promise<void> {
   await chrome.storage.local.set(c);
-}
-
-export async function clearToken(): Promise<void> {
-  await chrome.storage.local.remove("token");
 }
 
 function extensionId(): string {
@@ -57,12 +52,11 @@ export class ApiClient {
     private readonly fetchImpl: typeof fetch = (...a) => fetch(...a),
   ) {}
 
-  private async call<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+  private async call<T>(method: string, path: string, body?: unknown): Promise<T> {
     const base = this.conn.apiUrl.replace(/\/+$/, "");
     if (!isLoopbackUrl(`${base}/`)) throw new ApiError(0, "api_not_local", "The API URL must be http://127.0.0.1:<port> or http://localhost:<port>.");
     const headers: Record<string, string> = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
-    if (auth && this.conn.token) headers.Authorization = `Bearer ${this.conn.token}`;
     let res: Response;
     try {
       res = await this.fetchImpl(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -76,8 +70,7 @@ export class ApiClient {
     return parseApiResponse<T>(res);
   }
 
-  pair = (code: string) => this.call<{ token: string }>("POST", "/api/extension/pair", { code }, false);
-  whoami = () => this.call<{ paired: boolean }>("GET", "/api/extension/whoami");
+  whoami = () => this.call<{ connected: boolean; version: string }>("GET", "/api/extension/whoami");
   entitlements = () => this.call<Entitlements>("GET", "/api/entitlements");
   listProjects = () => this.call<Project[]>("GET", "/api/projects");
   getProject = (id: string) => this.call<Project>("GET", `/api/projects/${encodeURIComponent(id)}`);

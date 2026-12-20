@@ -19,7 +19,7 @@
 | Extension build | esbuild (IIFE content script, ESM service worker, React side panel) | Content scripts injected by file must be classic scripts |
 | Extension ID | Fixed via public `key` in manifest | Lets the API use an exact CORS origin with no manual config |
 | Host permissions | None required; `optional_host_permissions` `http://*/*`, `https://*/*`, one origin requested at a time | PRD permission strategy |
-| Extension → API | CORS to configured extension origin + bearer token from one-time pairing code | PRD local API security |
+| Extension → API | CORS + identity by the fixed extension origin; **no pairing** (removed 2026-12-20: it confused users and added no real protection beyond the origin allowlist) | PRD local API security, simplified on user request |
 | Run orchestration | Service worker hosts a dependency-injected `Runner` (unit-tested with fakes) | Survives side panel close; testable |
 | Dedup/normalize | Authoritative on the API; per-run unique `record_key` | Single source of truth, deterministic |
 | Entitlements | Python `EntitlementProvider` (development = all on, free = placeholder limits); exposed at `/api/entitlements`; UIs read one object | No scattered plan checks |
@@ -30,14 +30,14 @@
 - [x] Inspect repo and environment
 - [x] Backend: settings, DB + migrations, models, error format, host/origin guard, body limits
 - [x] Backend: projects CRUD + entitlement limits
-- [x] Backend: pairing + token auth
+- [x] Backend: caller identity by origin (pairing removed; migration 2 drops the old token hash)
 - [x] Backend: runs, record batches, normalization, dedup, cancel, interrupted-run recovery
 - [x] Backend: CSV / XLSX / JSON export (formula-injection safe)
 - [x] Backend tests (pytest, 37)
 - [x] Shared contracts package (types + zod validators)
-- [x] Dashboard: projects, Open in Chrome, runs, records, cancel, export, settings/pairing, entitlements
+- [x] Dashboard: projects, Open in Chrome, runs, records, cancel, export, settings / extension setup help, entitlements
 - [x] Dashboard tests (Vitest, 6)
-- [x] Extension: manifest, fixed ID, service worker, side panel, pairing (Playwright)
+- [x] Extension: manifest, fixed ID, service worker, side panel, automatic connection (Playwright)
 - [ ] Extension: grant/revoke site access, toolbar → side panel, side-panel-driven run. **Implemented, but not automatable** (Chrome's permission prompt needs a real user gesture). Needs the manual check in README → "Manual verification".
 - [x] Content: Click mode (hover highlight, click suppression, selector diagnostics)
 - [x] Content: Similar mode (repeated group scoring, relative selectors)

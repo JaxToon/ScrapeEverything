@@ -45,7 +45,7 @@ export default function App() {
             Plan: {ent.plan}
           </span>
           <button className="link" onClick={() => setView({ kind: "settings" })}>
-            Settings &amp; pairing
+            Settings
           </button>
         </header>
         <div className="layout">
@@ -157,7 +157,7 @@ function Welcome() {
         <li>Run the extraction. Results are saved on this computer and appear here for export.</li>
       </ol>
       <p className="muted">
-        First time? Open <b>Settings &amp; pairing</b> to pair the extension with this dashboard.
+        First time? Open <b>Settings</b> to see how to install the Chrome extension. It connects automatically.
       </p>
     </section>
   );

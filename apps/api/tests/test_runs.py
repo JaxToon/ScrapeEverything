@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from app.models import ScrapeRun, utcnow
 
-from .conftest import SCHEMA, create_project, pair, start_run
+from .conftest import EXT_HEADERS, SCHEMA, create_project, start_run
 
 
 def rec(title, url=None, price="Rp 10.000", page=1):
@@ -65,7 +65,7 @@ def test_completed_with_zero_records_becomes_failed(client, ext):
 
 def test_batch_validation(make_client):
     c = make_client(max_batch_records=2)
-    h = pair(c)
+    h = dict(EXT_HEADERS)
     p = create_project(c)
     run = start_run(c, h, p["id"]).json()
     url = f"/api/runs/{run['id']}/records:batch"
@@ -125,7 +125,7 @@ def test_cancel_stale_run_finalizes_immediately(client, ext):
 
 def test_free_plan_gates_pagination_cleanup_history_xlsx(make_client):
     c = make_client(entitlement_provider="free")
-    h = pair(c)
+    h = dict(EXT_HEADERS)
     p = create_project(c)
     r = start_run(c, h, p["id"], max_pages=3)
     assert r.status_code == 403 and r.json()["error"]["code"] == "entitlement_required"
@@ -159,7 +159,7 @@ def test_advanced_cleanup(client, ext):
 
 def test_data_persists_across_restart_and_interrupted_runs_recover(make_client):
     c1 = make_client()
-    h = pair(c1)
+    h = dict(EXT_HEADERS)
     p = create_project(c1)
     done = start_run(c1, h, p["id"]).json()
     c1.post(f"/api/runs/{done['id']}/records:batch", json={"records": [rec("A", "http://localhost:8000/1")]}, headers=h)
@@ -174,5 +174,5 @@ def test_data_persists_across_restart_and_interrupted_runs_recover(make_client):
     assert c2.get(f"/api/runs/{done['id']}/records").json()["total"] == 1
     recovered = c2.get(f"/api/runs/{live['id']}").json()
     assert recovered["status"] == "partial" and recovered["error_code"] == "interrupted"
-    # the pairing survives restart (token hash is persisted)
+    # the extension is still recognised after a restart, with no setup step
     assert c2.get("/api/extension/whoami", headers=h).status_code == 200

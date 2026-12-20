@@ -67,16 +67,16 @@ Data is stored in `%LOCALAPPDATA%\ScoutScrape\scoutscrape.db`. To change that, s
 After rebuilding (`npm run build -w apps/extension`, or `scripts\dev.ps1 -Extension` for watch
 mode), click the reload icon on the extension card and reload the target tab.
 
-## Pair the extension with the dashboard
+## Connecting the extension
 
-1. In the dashboard, open **Settings & pairing** and click **Generate pairing code**. The code is
-   single use and valid for 5 minutes.
-2. In the side panel, enter the code and click **Pair**. Leave the API URL as
-   `http://127.0.0.1:8765` unless you changed it.
-3. The side panel shows **Paired**. The token is kept in `chrome.storage.local`, and the API
-   stores only its SHA-256 hash.
-4. To unpair, click **Unpair extension** in the dashboard settings. The extension then has to pair
-   again.
+There is no pairing step. While the app is running, the side panel connects automatically and shows
+**Connected**. The API recognises the extension by the `Origin: chrome-extension://<id>` header
+that Chrome adds to its requests. Web pages cannot forge that header, and other extensions have
+different IDs, so both are refused.
+
+If the side panel shows **App not running**, start `scripts\dev.ps1` and click **Retry**. If you
+changed the port, set it under **Advanced**. If it shows **Not allowed**, the extension ID does not
+match `SCOUTSCRAPE_EXTENSION_IDS`.
 
 ## Usage walkthrough (with the fixtures)
 
@@ -139,10 +139,10 @@ scripts\test.ps1 -E2E     # also Playwright browser tests
 
 | Suite | Command | Covers |
 |---|---|---|
-| API (pytest, 37) | `cd apps\api; .venv\Scripts\python.exe -m pytest` | Host/Origin/CORS guard, body limit, pairing (single use, expiry, lockout), auth, projects + limits, runs, batches, dedup and normalization, cancel, interrupted recovery, zero-record failure, exports, formula escaping, entitlements |
+| API (pytest, 37) | `cd apps\api; .venv\Scripts\python.exe -m pytest` | Host/Origin/CORS guard, body limit, extension identity by origin (other extensions and the dashboard refused), migration removing old pairing data, projects + limits, runs, batches, dedup and normalization, cancel, interrupted recovery, zero-record failure, exports, formula escaping, entitlements |
 | Dashboard (Vitest, 6) | `npm test -w apps/dashboard` | Projects, runs, records and export links; XLSX and project-limit gating; offline API state; URL validation; typed API errors |
 | Extension (Vitest + jsdom, 38) | `npm test -w apps/extension` | Selectors, Similar groups, Auto Detect, Rectangle proposals, extraction (hidden and sensitive fields skipped), pagination safety, challenge detection, runner stop conditions, cancel, batching |
-| Browser (Playwright, 10) | `npm run test:e2e` | Real-layout picking with click suppression, Esc cancel, rectangle drag, Auto Detect, table, Next detection; extension loads with the fixed ID and no granted hosts; side panel pairing with a real API; 3-page extraction → API → de-duplicated records → CSV/XLSX/JSON |
+| Browser (Playwright, 10) | `npm run test:e2e` | Real-layout picking with click suppression, Esc cancel, rectangle drag, Auto Detect, table, Next detection; extension loads with the fixed ID and no granted hosts; side panel connects to a real API automatically (and explains when the app is not running); 3-page extraction → API → de-duplicated records → CSV/XLSX/JSON |
 
 The Playwright tests need a Playwright Chromium build, because branded Chrome ignores
 `--load-extension`. See [docs/troubleshooting.md](docs/troubleshooting.md).
@@ -164,9 +164,10 @@ Chrome's site permission prompt needs a real user gesture, so these steps must b
 - Only pagination you confirm is followed: same origin, link or button, at most 50 pages. Form
   submits and dangerous controls (logout, delete, buy) are refused.
 - Pages built from shadow DOM, canvas or cross-origin iframes may extract partially or not at all.
-- Any local process that can reach `127.0.0.1:8765` without a browser `Origin` header is treated as
-  the dashboard. This is the local trust model: the API is never exposed off-host, and browser
-  pages from other origins are rejected.
+- Programs running on the same computer are trusted, as with any local desktop app. A program
+  outside the browser can set any header, so it can act as the dashboard or the extension. The API
+  is never exposed off-host, and web pages and other extensions are rejected because the browser
+  sets their real `Origin`.
 - The service worker keeps itself alive during runs. Chrome may still suspend it in rare cases, and
   a suspended run ends as `partial` or `failed` with its saved records kept.
 - Templates and team or cloud features exist only as entitlement flags.

@@ -1,6 +1,6 @@
 # Troubleshooting
 
-### Side panel says "API offline"
+### Side panel says "App not running"
 - Start the API: `scripts\dev.ps1`, or `scripts\dev.ps1 -ApiOnly`.
 - Open `http://127.0.0.1:8765/api/health`. It should return `{"status":"ok",...}`.
 - If you changed `SCOUTSCRAPE_PORT`, enter the same URL in the side panel's **Local API URL**. Only
@@ -15,11 +15,10 @@
 ### API answers 400 `invalid_host`
 Use `127.0.0.1` or `localhost`. Other host names are rejected to prevent DNS rebinding.
 
-### Pairing fails
-- Codes expire after 5 minutes, work only once, and stop working after 5 wrong attempts. Generate
-  a new code in **Settings & pairing**.
-- After **Unpair extension**, or after deleting the database, the side panel shows **Not paired**.
-  Pair again.
+### Side panel says "Not allowed"
+The API refused the extension's origin. Check the ID in `chrome://extensions`. It must be listed in
+`SCOUTSCRAPE_EXTENSION_IDS` (default `pejnihbedbffjidffjlllgigimhbofmh`). There is no pairing step
+to redo; fix the ID, restart the API and click **Retry**.
 
 ### "Enable on this site" is missing or the page is unsupported
 - Chrome does not allow extensions on `chrome://` pages, the Chrome Web Store, `file://` URLs or

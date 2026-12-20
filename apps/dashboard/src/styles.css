@@ -61,8 +61,6 @@ table.grid { border-collapse: collapse; width: 100%; }
 .pill.failed { background: #fdecea; color: var(--danger); }
 .pill.cancelled, .pill.partial { background: #fff4e0; color: #8a5a00; }
 .badge { margin-left: 6px; font-size: 11px; background: #eef1f4; padding: 0 6px; border-radius: 8px; }
-.pair-code { font: 600 28px ui-monospace, Consolas, monospace; letter-spacing: .1em; }
-.pair-code small { font: 12px system-ui; color: var(--muted); letter-spacing: 0; }
 .features { list-style: none; padding: 0; }
 .features .on { color: var(--ok); }
 .features .off { color: var(--muted); }
